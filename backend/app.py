@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 
 app = Flask(__name__)
@@ -12,6 +12,62 @@ def test_connection():
         "status": "success",
         "message": "Backend Testomatu dziala poprawnie!"
     }), 200
+
+@app.route('/api/scan', methods = ['POST'])
+def scan_image():
+    if 'image' not in request.files:
+        return jsonify({
+            "status": "error",
+            "message": "Brak pliku graficznego w polu 'image'"
+        }), 400
+
+    file = request.files['image']
+    if file.filename == '':
+        return jsonify [{
+            "status": "error",
+            "message": "Wybrano pusty plik"
+        }], 400
+
+    selected_category = request.form.get('target_category', 'Ogólne')
+
+    mock_response = {
+        "status": "success",
+        "selected_category": selected_category,
+        "detected_category": "Militaria",
+        "words": [
+            {
+                "id": "w_1",
+                "original": "infantry",
+                "lemma": "infantry",
+                "translation": "piechota",
+                "category": "Militaria",
+                "is_target_category": True,
+                "bbox": {
+                    "x": 0.24,
+                    "y": 0.41,
+                    "width": 0.12,
+                    "height": 0.03
+                }
+            },
+            {
+                "id": "w_2",
+                "original": "running",
+                "lemma": "run",
+                "translation": "biegać",
+                "category": "Ogólne",
+                "is_target_category": False,
+                "bbox": {
+                    "x": 0.45,
+                    "y": 0.41,
+                    "width": 0.10,
+                    "height": 0.03
+                }
+            }
+        ]
+    }
+
+    return jsonify(mock_response), 200
+
 
 if __name__ == '__main__':
 
