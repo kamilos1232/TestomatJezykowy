@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -26,9 +28,6 @@ const AVAILABLE_CATEGORIES = [
   'Psychologia',
   'Motoryzacja',
   'Gastronomia',
-  'Geologia',
-  'Astronomia',
-  'Chemia',
 ];
 
 export default function HomeScreen() {
@@ -44,11 +43,70 @@ export default function HomeScreen() {
     );
   };
 
-  const handleGoToResult = (source: 'camera' | 'gallery') => {
+  // 1. Otwieranie aparatu
+  const handleScanWithCamera = async () => {
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        'Brak uprawnień',
+        'Aplikacja potrzebuje dostępu do aparatu, aby zrobić zdjęcie do skanowania.'
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      router.push({
+        pathname: '/scan-result',
+        params: {
+          source: 'camera',
+          imageUri: result.assets[0].uri,
+          categories: JSON.stringify(selectedCategories),
+        },
+      });
+    }
+  };
+
+  // 2. Otwieranie galerii
+  const handlePickFromGallery = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    if (!permission.granted) {
+      Alert.alert(
+        'Brak uprawnień',
+        'Aplikacja potrzebuje dostępu do galerii, aby wybrać zdjęcie.'
+      );
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      router.push({
+        pathname: '/scan-result',
+        params: {
+          source: 'gallery',
+          imageUri: result.assets[0].uri,
+          categories: JSON.stringify(selectedCategories),
+        },
+      });
+    }
+  };
+
+  // 3. Bezpośrednie przejście bez zdjęcia
+  const handleGoToResult = () => {
     router.push({
       pathname: '/scan-result',
       params: {
-        source,
+        source: 'manual',
         categories: JSON.stringify(selectedCategories),
       },
     });
@@ -58,10 +116,10 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Testomat Językowy</Text>
       <Text style={styles.subtitle}>
-        Wybierz kategorie zadań i przejdź dalej
+        Wybierz kategorie zadań i zeskanuj materiał
       </Text>
 
-      {/* Przycisk otwierający wybór kategorii */}
+      {/* Wybór kategorii */}
       <TouchableOpacity
         style={styles.categorySelector}
         onPress={() => setCategoryModalVisible(true)}
@@ -77,22 +135,31 @@ export default function HomeScreen() {
         <Ionicons name="chevron-forward" size={22} color="#4b5563" />
       </TouchableOpacity>
 
-      {/* Przycisk wyniku skanowania*/}
+      {/* 1. Aparat */}
       <TouchableOpacity
         style={styles.primaryButton}
-        onPress={() => handleGoToResult('camera')}
+        onPress={handleScanWithCamera}
       >
-        <Ionicons name="book" size={24} color="#ffffff" />
-        <Text style={styles.primaryButtonText}>Wyniki skanowania</Text>
+        <Ionicons name="camera-outline" size={24} color="#ffffff" />
+        <Text style={styles.primaryButtonText}>Skanuj aparatem</Text>
       </TouchableOpacity>
 
-      {/* Przycisk galerii (tymczasowo przechodzi do wyniku) */}
+      {/* 2. Galeria */}
       <TouchableOpacity
         style={styles.secondaryButton}
-        onPress={() => handleGoToResult('gallery')}
+        onPress={handlePickFromGallery}
       >
         <Ionicons name="images-outline" size={24} color="#2563eb" />
         <Text style={styles.secondaryButtonText}>Wybierz z galerii</Text>
+      </TouchableOpacity>
+
+      {/* 3. Bezpośrednie przejście do wyników skanowania */}
+      <TouchableOpacity
+        style={styles.tertiaryButton}
+        onPress={handleGoToResult}
+      >
+        <Ionicons name="document-text-outline" size={22} color="#374151" />
+        <Text style={styles.tertiaryButtonText}>Wyniki skanowania</Text>
       </TouchableOpacity>
 
       {/* Okno (Modal) z listą checkboxów */}
@@ -189,7 +256,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 12,
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   primaryButtonText: {
     color: '#ffffff',
@@ -206,10 +273,27 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 12,
     gap: 10,
+    marginBottom: 12,
   },
   secondaryButtonText: {
     color: '#2563eb',
     fontSize: 17,
+    fontWeight: '600',
+  },
+  tertiaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#d1d5db',
+    paddingVertical: 14,
+    borderRadius: 12,
+    gap: 10,
+  },
+  tertiaryButtonText: {
+    color: '#374151',
+    fontSize: 16,
     fontWeight: '600',
   },
   modalOverlay: {
