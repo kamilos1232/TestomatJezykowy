@@ -13,13 +13,14 @@ import {
 } from 'react-native';
 
 const AVAILABLE_CATEGORIES = [
+  'Ogólne',
   'Militaria',
+  'IT',
   'Sztuka',
   'Architektura',
   'Medycyna',
   'Prawo',
   'Ekonomia i finanse',
-  'IT i cyberbezpieczeństwo',
   'Inżynieria i mechanika',
   'Lotnictwo i kosmos',
   'Marynistyka',
@@ -32,15 +33,12 @@ const AVAILABLE_CATEGORIES = [
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('Ogólne');
   const [isCategoryModalVisible, setCategoryModalVisible] = useState(false);
 
-  const toggleCategory = (category: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(category)
-        ? prev.filter((item) => item !== category)
-        : [...prev, category]
-    );
+  const handleSelectCategory = (category: string) => {
+    setSelectedCategory(category);
+    setCategoryModalVisible(false);
   };
 
   // 1. Otwieranie aparatu
@@ -66,7 +64,7 @@ export default function HomeScreen() {
         params: {
           source: 'camera',
           imageUri: result.assets[0].uri,
-          categories: JSON.stringify(selectedCategories),
+          targetCategory: selectedCategory,
         },
       });
     }
@@ -95,7 +93,7 @@ export default function HomeScreen() {
         params: {
           source: 'gallery',
           imageUri: result.assets[0].uri,
-          categories: JSON.stringify(selectedCategories),
+          targetCategory: selectedCategory,
         },
       });
     }
@@ -107,7 +105,7 @@ export default function HomeScreen() {
       pathname: '/scan-result',
       params: {
         source: 'manual',
-        categories: JSON.stringify(selectedCategories),
+        targetCategory: selectedCategory,
       },
     });
   };
@@ -116,21 +114,17 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Testomat Językowy</Text>
       <Text style={styles.subtitle}>
-        Wybierz kategorie zadań i zeskanuj materiał
+        Wybierz kategorię docelową i zeskanuj materiał
       </Text>
 
-      {/* Wybór kategorii */}
+      {/* Wybór pojedynczej kategorii */}
       <TouchableOpacity
         style={styles.categorySelector}
         onPress={() => setCategoryModalVisible(true)}
       >
         <View>
-          <Text style={styles.categoryLabel}>Kategorie</Text>
-          <Text style={styles.categoryValue}>
-            {selectedCategories.length > 0
-              ? `Wybrano: ${selectedCategories.length} (${selectedCategories.join(', ')})`
-              : 'Kliknij, aby wybrać kategorie...'}
-          </Text>
+          <Text style={styles.categoryLabel}>Kategoria docelowa</Text>
+          <Text style={styles.categoryValue}>{selectedCategory}</Text>
         </View>
         <Ionicons name="chevron-forward" size={22} color="#4b5563" />
       </TouchableOpacity>
@@ -162,7 +156,7 @@ export default function HomeScreen() {
         <Text style={styles.tertiaryButtonText}>Wyniki skanowania</Text>
       </TouchableOpacity>
 
-      {/* Okno (Modal) z listą checkboxów */}
+      {/* Okno (Modal) z listą pojedynczego wyboru */}
       <Modal
         visible={isCategoryModalVisible}
         animationType="slide"
@@ -171,33 +165,40 @@ export default function HomeScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Wybierz kategorie</Text>
+            <Text style={styles.modalTitle}>Wybierz kategorię</Text>
 
-            <ScrollView style={styles.checkboxList}>
+            <ScrollView style={styles.list}>
               {AVAILABLE_CATEGORIES.map((category) => {
-                const isChecked = selectedCategories.includes(category);
+                const isSelected = selectedCategory === category;
                 return (
                   <TouchableOpacity
                     key={category}
-                    style={styles.checkboxRow}
-                    onPress={() => toggleCategory(category)}
+                    style={styles.radioRow}
+                    onPress={() => handleSelectCategory(category)}
                   >
                     <Ionicons
-                      name={isChecked ? 'checkbox' : 'square-outline'}
+                      name={isSelected ? 'radio-button-on' : 'radio-button-off'}
                       size={24}
-                      color={isChecked ? '#2563eb' : '#6b7280'}
+                      color={isSelected ? '#2563eb' : '#6b7280'}
                     />
-                    <Text style={styles.checkboxText}>{category}</Text>
+                    <Text
+                      style={[
+                        styles.radioText,
+                        isSelected && styles.radioTextSelected,
+                      ]}
+                    >
+                      {category}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
 
             <TouchableOpacity
-              style={styles.confirmButton}
+              style={styles.closeButton}
               onPress={() => setCategoryModalVisible(false)}
             >
-              <Text style={styles.confirmButtonText}>Zatwierdź</Text>
+              <Text style={styles.closeButtonText}>Anuluj</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -244,9 +245,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   categoryValue: {
-    fontSize: 15,
+    fontSize: 16,
+    fontWeight: '600',
     color: '#111827',
-    maxWidth: 260,
   },
   primaryButton: {
     flexDirection: 'row',
@@ -314,10 +315,10 @@ const styles = StyleSheet.create({
     color: '#111827',
     marginBottom: 16,
   },
-  checkboxList: {
+  list: {
     marginBottom: 16,
   },
-  checkboxRow: {
+  radioRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
@@ -325,18 +326,22 @@ const styles = StyleSheet.create({
     borderBottomColor: '#f3f4f6',
     gap: 12,
   },
-  checkboxText: {
+  radioText: {
     fontSize: 16,
     color: '#1f2937',
   },
-  confirmButton: {
-    backgroundColor: '#2563eb',
+  radioTextSelected: {
+    fontWeight: '600',
+    color: '#2563eb',
+  },
+  closeButton: {
+    backgroundColor: '#e5e7eb',
     paddingVertical: 14,
     borderRadius: 12,
     alignItems: 'center',
   },
-  confirmButtonText: {
-    color: '#ffffff',
+  closeButtonText: {
+    color: '#374151',
     fontSize: 16,
     fontWeight: '600',
   },
