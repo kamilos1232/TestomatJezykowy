@@ -1,10 +1,23 @@
+import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from models import db, LikedWord
 
 app = Flask(__name__)
 
 # Włączenie CORS pozwala aplikacji mobilnej (Expo) na komunikację z serwerem
 CORS(app)
+
+basedir = os.path.abspath(os.path.dirname(__file__))
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(basedir, 'testomat.db')
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+db.init_app(app)
+with app.app_context():
+    db.create_all()
+
+
+
 
 @app.route('/api/test', methods=['GET'])
 def test_connection():
