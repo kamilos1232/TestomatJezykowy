@@ -82,6 +82,30 @@ def scan_image():
     return jsonify(mock_response), 200
 
 
+@app.route('/api/words/like', methods=['POST'])
+def like_word():
+    data = request.get_json()
+    if not data or 'original' not in data or 'translation' not in data:
+        return jsonify({
+            "status": "error",
+            "message": "Wymagane pola w JSON: 'original' oraz 'translation'"
+        }), 400
+
+    original = data['original']
+    translation = data['translation']
+    category = data.get('category', 'Ogólne').strip()
+
+    if not original or not translation:
+        return jsonify({
+            "status": "error",
+            "message": "Pola 'original' i 'translation' nie mogą być puste"
+        }), 400
+
+    existing_word = LikedWord.query.filter(
+        db.func.lower(LikedWord.original) == original.lower()
+    ).first()
+    
+
 if __name__ == '__main__':
 
     app.run(host='0.0.0.0', port=5000, debug=True)
